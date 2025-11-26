@@ -39,8 +39,12 @@ const destinationRegionSchema = new mongoose.Schema({
     type: String,
     trim: true,
     maxlength: [500, 'Admin notes cannot exceed 500 characters']
+  },
+  order: {
+    type: Number,
+    default: 9999
   }
-}, { 
+}, {
   timestamps: true,
   toJSON: { virtuals: true },
   toObject: { virtuals: true }
@@ -50,24 +54,24 @@ const destinationRegionSchema = new mongoose.Schema({
 destinationRegionSchema.index({ name: 1 });
 destinationRegionSchema.index({ regionTag: 1 });
 destinationRegionSchema.index({ status: 1 });
+destinationRegionSchema.index({ order: 1 });
 
-// Virtual for formatted creation date - FIXED
-destinationRegionSchema.virtual('formattedCreatedAt').get(function() {
-  // Add a check to ensure this.createdAt exists before formatting
+// Virtual for formatted creation date
+destinationRegionSchema.virtual('formattedCreatedAt').get(function () {
   if (this.createdAt) {
     return this.createdAt.toLocaleDateString('en-IN');
   }
-  return null; // Return null or an empty string if it doesn't exist
+  return null;
 });
 
 // Pre-save middleware to ensure unique region names
-destinationRegionSchema.pre('save', async function(next) {
+destinationRegionSchema.pre('save', async function (next) {
   if (this.isModified('name')) {
     const existingRegion = await this.constructor.findOne({
       name: { $regex: new RegExp(`^${this.name}$`, 'i') },
       _id: { $ne: this._id }
     });
-    
+
     if (existingRegion) {
       const error = new Error('Region name already exists');
       error.name = 'ValidationError';

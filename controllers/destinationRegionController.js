@@ -8,7 +8,7 @@ const { uploadToCloudinary, deleteFromCloudinary } = require('../utils/cloudinar
 const getAllDestinationRegions = async (req, res, next) => {
   try {
     const { status, regionTag, page = 1, limit = 10 } = req.query;
-    
+
     // Build filter object
     const filter = {};
     if (status) filter.status = status;
@@ -19,7 +19,7 @@ const getAllDestinationRegions = async (req, res, next) => {
 
     // Get regions with pagination
     const regions = await DestinationRegion.find(filter)
-      .sort({ createdAt: -1 })
+      .sort({ order: 1, createdAt: -1 })
       .skip(skip)
       .limit(parseInt(limit));
 
@@ -71,7 +71,7 @@ const getDestinationRegionById = async (req, res, next) => {
 // @access  Private (Admin)
 const createDestinationRegion = async (req, res, next) => {
   try {
-    const { name, regionTag, description, status, adminNotes } = req.body;
+    const { name, regionTag, description, status, adminNotes, order } = req.body;
 
     // Check if banner image is uploaded
     if (!req.file) {
@@ -94,7 +94,8 @@ const createDestinationRegion = async (req, res, next) => {
       },
       description,
       status: status || 'active',
-      adminNotes
+      adminNotes,
+      order: order || 9999
     });
 
     const savedRegion = await newRegion.save();
@@ -118,8 +119,8 @@ const createDestinationRegion = async (req, res, next) => {
 // @access  Private (Admin)
 const updateDestinationRegion = async (req, res, next) => {
   try {
-    const { name, regionTag, description, status, adminNotes } = req.body;
-    
+    const { name, regionTag, description, status, adminNotes, order } = req.body;
+
     // Find existing region
     const existingRegion = await DestinationRegion.findById(req.params.id);
     if (!existingRegion) {
@@ -135,7 +136,8 @@ const updateDestinationRegion = async (req, res, next) => {
       regionTag: regionTag || existingRegion.regionTag,
       description: description || existingRegion.description,
       status: status || existingRegion.status,
-      adminNotes: adminNotes !== undefined ? adminNotes : existingRegion.adminNotes
+      adminNotes: adminNotes !== undefined ? adminNotes : existingRegion.adminNotes,
+      order: order !== undefined ? order : existingRegion.order
     };
 
     // Handle banner image update
@@ -209,7 +211,7 @@ const getRegionsByTag = async (req, res, next) => {
     const { regionTag } = req.params;
     const { status = 'active' } = req.query;
 
-    const regions = await DestinationRegion.find({ 
+    const regions = await DestinationRegion.find({
       regionTag: regionTag,
       status: status
     }).sort({ name: 1 });
