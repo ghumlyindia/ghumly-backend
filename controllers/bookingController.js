@@ -196,25 +196,26 @@ exports.verifyPayment = async (req, res, next) => {
             await user.save();
         }
 
-        // Send booking confirmation email
-        try {
+        // Send booking confirmation email - Fire and forget to avoid delaying response
+        if (user) {
             const bookingDetails = {
                 bookingId: booking._id,
-                tourTitle: booking.tourPackage.title,
-                agency: booking.tourPackage.agency.name,
-                startDate: booking.tourPackage.startDate,
+                tourTitle: booking.tourPackage?.title || 'Tour Package',
+                agency: booking.tourPackage?.agency?.name || 'Ghumly Agency',
+                startDate: booking.tourPackage?.startDate,
                 totalAmount: booking.totalAmount,
-                duration: `${booking.tourPackage.durationDays} days, ${booking.tourPackage.durationNights} nights`
+                duration: `${booking.tourPackage?.durationDays || 0} days, ${booking.tourPackage?.durationNights || 0} nights`
             };
 
-            await sendBookingConfirmationEmail(
+            sendBookingConfirmationEmail(
                 user.email,
                 user.name,
                 bookingDetails
-            );
-        } catch (emailError) {
-            console.error('Error sending confirmation email:', emailError);
-            // Don't fail the booking confirmation if email fails
+            ).catch(emailError => {
+                console.error('Error sending confirmation email in background:', emailError);
+            });
+        } else {
+            console.warn(`User ${userId} not found, skipping confirmation email.`);
         }
 
         res.status(200).json({
